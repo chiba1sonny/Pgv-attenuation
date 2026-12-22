@@ -48,6 +48,8 @@ print(compare(load_model(), mw=6.0, distances=[50, 100], depth=10))
 
 ## Research workflow
 
+[Station coefficient notebook](notebooks/station_correction.ipynb) · [Additional model experiments](view/pgv.ipynb)
+
 The original study reports 6,944 recordings from 1,184 stations across 32 Japanese earthquakes from 1997–2011. Four additional earthquakes were used for comparison. [Study notes and figures](docs/study.md) preserve the original results.
 
 | Task | Entry point |

@@ -14,9 +14,9 @@
 - The explanatory variables---Mw,r,H,Si (Si is dummy variable)
 
 ## Construction of attenuation equation
-$
+$$
 \log_{10}(PGV) = -1.541 + 0.648M_w - 0.00153r - \log_{10}(r + 0.0033\cdot10^{0.5M_w}) + 0.00299H + C_i
-$
+$$
 - Ci is the station correction factor.
 - It is derived from three stage regression model proposed by Molas and Yamazaki using our own data.
 - Below is the comparison with other attenuation equations.
