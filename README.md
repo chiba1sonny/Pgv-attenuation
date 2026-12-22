@@ -1,65 +1,68 @@
-# PGV attenuation experiments
+# Peak ground velocity attenuation
 
-Compare random forest and neural-network predictions with the attenuation plots from the original study.
+Explore how ground velocity changes with fault distance, compare two predictors and reproduce an event-level evaluation on sample data.
 
-## Start here
+[Quick start](#quick-start) · [Model card](models/README.md) · [Prediction code](pgv/prediction.py) · [Tests](tests/)
 
-| Goal | Entry point |
-| --- | --- |
-| Explore historical results without data | [Rendered plots](view/README.md) |
-| Revisit the original models | [Random forest](0RandomForest.ipynb) · [Neural network](0neural%20network.ipynb) |
-| Compare event curves | [Attenuation figures](attenuation%20graph.ipynb) |
-| Run a trained predictor | [Companion XGBoost app](https://github.com/chiba1sonny/PGV-Prediction-Streamlit-demo) |
+![PGV Explorer with two attenuation curves for a magnitude 6 earthquake](docs/explorer.png)
 
-## Reproduce a small experiment
+## Quick start
+
+Use Python 3.12. From a terminal in the cloned repository, create an isolated environment:
 
 ```sh
+python -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m unittest -v
-python benchmark.py example.csv
+python -m streamlit run main.py
 ```
 
-The included **synthetic** CSV exercises the pipeline. Its scores have no scientific meaning. Replace it with a CSV containing event_id, Mw, Distance, Depth and logpgv. Use consistent units and record your log convention. The benchmark holds out one entire earthquake at a time and reports mean absolute error in log units for each event. A scaled MLP and a random forest use the same folds. Scaling is fitted inside each training fold.
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` instead of the source command. No training CSV or GPU is required. Run `python -m unittest discover -s tests -v` from the project root to check the interface and model.
 
-## Original notebooks
+## Read the curves
 
-Run `jupyter lab` from this directory. The historical CSVs are absent. The training notebooks read the first three columns of `1.csv` as features and the fourth as target. Plot cells also read scenario and event files such as `D8M5.csv` and `kumamoto.csv`. The new benchmark uses named columns and a separate evaluation design. Its scores are not directly comparable with the original random row split.
+Choose a magnitude, shortest fault distance and source depth, then click **Update scenario**. The dots mark the selected distance. Switch the vertical axis to linear to inspect near-source differences. **Data & export** provides the full curve in CSV format.
 
----
+| Mw | Distance | Depth | Station term | XGBoost | Equation |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 6.0 | 50 km | 10 km | 0 | 3.631 cm/s | 3.747 cm/s |
+| 6.0 | 100 km | 10 km | 0 | 1.353 cm/s | 1.621 cm/s |
 
-## What is PGV attenuation
-- The attenuation relationship is a method to predict the ground motion intensity(peak ground velocity) of earthquake that may occur in the future based on the ground motion records of past earthquakes.
-- The attenuation refers to the phenomenon that the farther away from the epicenter, the weaker the earthquake intensity. The previous attenuation relationships are empirical equations that predict the level of ground shaking, based on the source characteristics (e.g., earthquake magnitude), the propagation path (e.g., the shortest distance from the fault), and the local site conditions, etc.
-- As the development of statistical analysis methods and more ground motion records are obtained, the research of attenuation relationship has been greatly developed. Futhermore, due to the lack of ground motion records near the epicenter, it was found that previous attenuation relationships have low reliability at close range. Therefore, it is useful to develop new attenuation relationships of peak ground velocity (PGV) using machine learning methods.
+The XGBoost curve can rise locally as distance increases. Tree ensembles do not enforce monotonic attenuation by default. Differences between models do not establish which estimate is more accurate. These are research examples, unsuitable for safety decisions.
 
-## Intro
-- This project tries to develop new attenuation relationships of peak ground velocity using machine learning methods: random forest, neural network, support vector machine, and XGBoost. In order to compare with the predictors obtained by machine learning, we have also constructed a new attenuation relationship of peak ground velocity using three-stage regression procedure(the emprical attenuation eauqtion).
+## Two predictors
 
-## Data
-- 6,944 ground motion records at 1,184 seismic observation stations which were observed during the 32 earthquakes from 1997 to 2011 in Japan are employed to construct the attenuation relationships. Ground motion records from the 4 recent earthquakes are used as the test set. 
+The empirical model uses the coefficients reported in the [original study notes](https://github.com/chiba1sonny/Pgv-attenuation/blob/848062b4f6ee2f6a5985a6bd55dffd61c20e53fb/README.md):
 
-## Variables
-- The objective variable---PGV
-- The explanatory variables---Mw,r,H,Si (Si is dummy variable)
+$$
+\log_{10}(PGV) = -1.541 + 0.648M_w - 0.00153r - \log_{10}(r + 0.0033\cdot10^{0.5M_w}) + 0.00299H + C_i
+$$
 
-## Construction of attenuation equation
-$$log⁡PGV=-1.541+0.648Mw-0.00153r-log⁡(⁡r+0.0033*10**(0.5Mw))+0.00299H+Ci$$
-- Ci is the station correction factor.
-- It is derived from three stage regression model proposed by Molas and Yamazaki using our own data.
-- Below is the comparison with other attenuation equations.
+The station term applies to the equation alone. XGBoost consumes Mw, distance and depth in that order. The original notebooks use km and cm/s. The underlying training CSV is unavailable for independent unit checks.
 
-![image](https://user-images.githubusercontent.com/68838083/122856360-9fb23480-d351-11eb-9d60-27cca906cc14.png)
+```python
+from pgv.prediction import compare, load_model
 
-## Construction of machine learning models
-- Here show the predicted attenuation curves for PGV obtained by the regression analysis, random forest, and neural network for the magnitudes of 5.0, 6.0 and 7.0 earthquakes with depth of 5 km.
+print(compare(load_model(), mw=6.0, distances=[50, 100], depth=10))
+```
 
-![image](https://user-images.githubusercontent.com/68838083/122856433-c3757a80-d351-11eb-9d6c-4c869c1ee882.png)
+## Research workflow
 
-![image](https://user-images.githubusercontent.com/68838083/122856445-c7a19800-d351-11eb-948c-ad01d5d1e5b0.png)
+The original study reports 6,944 recordings from 1,184 stations across 32 Japanese earthquakes from 1997–2011. Four additional earthquakes were used for comparison. [Study notes and figures](docs/study.md) preserve the original results.
 
-![image](https://user-images.githubusercontent.com/68838083/122856461-cd977900-d351-11eb-8352-b810c332e591.png)
+| Task | Entry point |
+| --- | --- |
+| Fit the original models | [Random forest](notebooks/random_forest.ipynb) · [Neural network](notebooks/neural_network.ipynb) |
+| Inspect alternative equations | [Attenuation plots](notebooks/attenuation.ipynb) |
+| Browse historical comparisons | [Model gallery](view/README.md) |
+| Check the evaluation pipeline | [Leave-one-event-out benchmark](benchmark.py) |
 
-## Result of test set
-- Observations (Obs) and predictions (Pre) of the 4 recent earthquakes by predictors of the the attenuation equation (AE), random forest (RF), neural network (NN). Red points represent the prediction by the attenuation equation; blue points represent the prediction by the random forest predictor; orange points represent the prediction by the neural network predictor; and green points represent the observed data, respectively.
+Run `python benchmark.py examples/synthetic.csv`. Each earthquake is held out in turn. Both models use identical splits and the MLP scaler is fitted on training rows only. Scores are log-scale MAE by event. The bundled data are **synthetic** and demonstrate the workflow only.
 
-![test](https://user-images.githubusercontent.com/68838083/200756570-4b26cb58-34bc-4471-bed8-9a240d9e80c4.PNG)
+To use your own records, provide event_id, Mw, Distance, Depth and logpgv. For the historical notebooks, install `requirements-research.txt` and run `jupyter lab`. They require external CSVs in the notebook working directory, including 1.csv (three input columns followed by target), scenario tables and earthquake-specific files. Their original row-level splits differ from the new benchmark.
+
+## Deployment
+
+Use `main.py` as the Streamlit entry point with the repository root as the working directory. The checked-in model lives in `models/pgv.json`. The app uses no API keys.
+
+[MIT license](LICENSE) · [Model provenance](models/README.md)

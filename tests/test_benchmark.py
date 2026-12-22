@@ -5,7 +5,7 @@ from benchmark import evaluate
 
 class EventTest(unittest.TestCase):
     def test_folds(self):
-        data = pd.read_csv("example.csv")
+        data = pd.read_csv("examples/synthetic.csv")
         rows = list(evaluate(data))
         self.assertEqual(len(rows), 6)
         self.assertEqual({r[0] for r in rows}, {"A", "B", "C"})
