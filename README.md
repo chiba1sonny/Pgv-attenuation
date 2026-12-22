@@ -1,3 +1,32 @@
+# PGV attenuation experiments
+
+Compare random forest and neural-network predictions with the attenuation plots from the original study.
+
+## Start here
+
+| Goal | Entry point |
+| --- | --- |
+| Explore historical results without data | [Rendered plots](view/README.md) |
+| Revisit the original models | [Random forest](0RandomForest.ipynb) · [Neural network](0neural%20network.ipynb) |
+| Compare event curves | [Attenuation figures](attenuation%20graph.ipynb) |
+| Run a trained predictor | [Companion XGBoost app](https://github.com/chiba1sonny/PGV-Prediction-Streamlit-demo) |
+
+## Reproduce a small experiment
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest -v
+python benchmark.py example.csv
+```
+
+The included **synthetic** CSV exercises the pipeline. Its scores have no scientific meaning. Replace it with a CSV containing event_id, Mw, Distance, Depth and logpgv. Use consistent units and record your log convention. The benchmark holds out one entire earthquake at a time and reports mean absolute error in log units for each event. A scaled MLP and a random forest use the same folds. Scaling is fitted inside each training fold.
+
+## Original notebooks
+
+Run `jupyter lab` from this directory. The historical CSVs are absent. The training notebooks read the first three columns of `1.csv` as features and the fourth as target. Plot cells also read scenario and event files such as `D8M5.csv` and `kumamoto.csv`. The new benchmark uses named columns and a separate evaluation design. Its scores are not directly comparable with the original random row split.
+
+---
+
 ## What is PGV attenuation
 - The attenuation relationship is a method to predict the ground motion intensity(peak ground velocity) of earthquake that may occur in the future based on the ground motion records of past earthquakes.
 - The attenuation refers to the phenomenon that the farther away from the epicenter, the weaker the earthquake intensity. The previous attenuation relationships are empirical equations that predict the level of ground shaking, based on the source characteristics (e.g., earthquake magnitude), the propagation path (e.g., the shortest distance from the fault), and the local site conditions, etc.
